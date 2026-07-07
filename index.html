@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Rollout</title>
+<script data-goatcounter="https://steffenhuck.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#e9e2ce;
+    --sheet:#f4efdf;
+    --ink:#22301f;
+    --faint:#6b6a55;
+    --gold:#c29029;
+    --gold-deep:#8f6a1a;
+    --teal:#2e7386;
+    --teal-deep:#1e505e;
+    --green:#33573f;
+    --stamp:#9c3226;
+    --rule:#c9c0a4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans',system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.45;
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:18px 14px 60px}
+  h1{
+    font-family:'Special Elite',monospace;
+    font-size:2.1rem;
+    letter-spacing:.06em;
+    margin:6px 0 0;
+  }
+  .sub{color:var(--faint);margin:2px 0 14px;font-style:italic}
+  .topbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  button{
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:.95rem;
+    border:1.5px solid var(--ink);
+    background:var(--sheet);
+    color:var(--ink);
+    padding:7px 14px;
+    cursor:pointer;
+    border-radius:2px;
+  }
+  button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+  button:disabled{opacity:.4;cursor:default}
+  button.primary{background:var(--green);color:#f4efdf;border-color:var(--green)}
+  .memo{
+    background:var(--sheet);
+    border:1.5px solid var(--ink);
+    padding:16px 18px;
+    margin-bottom:16px;
+    box-shadow:3px 3px 0 rgba(34,48,31,.15);
+  }
+  .memo h2{
+    font-family:'Special Elite',monospace;
+    font-size:1.05rem;
+    margin:0 0 8px;
+    letter-spacing:.08em;
+  }
+  .memo p{margin:8px 0}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  @media(max-width:560px){.cards{grid-template-columns:1fr}}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  @media(max-width:560px){.modes{grid-template-columns:1fr}}
+  .mode{text-align:left;padding:12px 14px;border:1.5px solid var(--rule);background:var(--paper);opacity:.75}
+  .mode.active{border:2.5px solid var(--ink);background:var(--sheet);opacity:1}
+  .mode b{font-family:'Special Elite',monospace;letter-spacing:.05em}
+  .mode span{display:block;font-size:.88rem;color:var(--faint);margin-top:4px}
+  .card{
+    text-align:left;
+    padding:12px 14px;
+    border:1.5px solid var(--ink);
+    background:var(--paper);
+  }
+  .card:hover{background:#f8f4e6}
+  .card b{font-family:'Special Elite',monospace;letter-spacing:.05em}
+  .card span{display:block;font-size:.88rem;color:var(--faint);margin-top:4px}
+  .statusbar{
+    display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;
+    background:var(--sheet);border:1.5px solid var(--ink);
+    padding:8px 14px;margin-bottom:10px;
+    font-family:'IBM Plex Mono',monospace;font-size:.92rem;
+  }
+  .statusbar .wave{font-family:'Special Elite',monospace;font-size:1rem;letter-spacing:.06em}
+  .instr{margin:0 0 8px 2px;font-size:.95rem}
+  .brushes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .brush{
+    border-width:2px;font-weight:600;
+  }
+  .brush.treat{border-color:var(--gold-deep);color:var(--gold-deep)}
+  .brush.survey{border-color:var(--teal-deep);color:var(--teal-deep)}
+  .brush.active.treat{background:var(--gold);color:#fff;border-color:var(--gold-deep)}
+  .brush.active.survey{background:var(--teal);color:#fff;border-color:var(--teal-deep)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--faint);margin:0 0 8px 2px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+  .sw.gold{background:var(--gold);border:1.4px solid var(--ink)}
+  .sw.ring{background:#dcd4b8;border:3px solid var(--teal)}
+  .maphold{
+    background:var(--sheet);
+    border:1.5px solid var(--ink);
+    padding:6px;
+    margin-bottom:10px;
+  }
+  svg{display:block;width:100%;height:auto}
+  .vill{cursor:pointer}
+  .vill circle.body{stroke:var(--ink);stroke-width:1.4;fill:#dcd4b8}
+  .vill.treated circle.body{fill:var(--gold)}
+  .vill.plannedTreat circle.body{fill:#e8cd7a}
+  .vill circle.ring{fill:none;stroke:none;stroke-width:3.5}
+  .vill.surveyed circle.ring{stroke:var(--teal)}
+  .mklabel{font-family:'Special Elite',monospace;font-size:13px;fill:var(--ink);text-anchor:middle}
+  .lake{fill:#bcd0cd;stroke:var(--teal-deep);stroke-width:1;opacity:.8}
+  .lakename{font-family:'Special Elite',monospace;font-size:12px;fill:var(--teal-deep);text-anchor:middle;letter-spacing:.2em}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .msg{min-height:1.3em;color:var(--stamp);font-size:.92rem;margin:-6px 0 10px;font-style:italic}
+  table{
+    border-collapse:collapse;width:100%;
+    font-family:'IBM Plex Mono',monospace;font-size:.85rem;
+    background:var(--sheet);
+  }
+  th,td{border:1px solid var(--rule);padding:4px 8px;text-align:right}
+  th{font-weight:600;background:#eee7d0}
+  td:first-child,th:first-child{text-align:left}
+  .mkrow td{background:#e3dcc2;font-weight:600;font-size:.8rem}
+  .tdot{color:var(--gold-deep)}
+  .tabnote{font-size:.82rem;color:var(--faint);margin:0 0 6px 2px}
+  .ledger h3{
+    font-family:'Special Elite',monospace;font-size:1rem;
+    letter-spacing:.06em;margin:16px 0 6px;
+  }
+  .tablewrap{overflow-x:auto}
+  details{
+    background:var(--sheet);border:1.5px solid var(--ink);
+    padding:10px 14px;margin:14px 0;
+  }
+  summary{
+    font-family:'Special Elite',monospace;cursor:pointer;letter-spacing:.05em;
+  }
+  details p{font-size:.92rem;margin:8px 0}
+  details code{font-family:'IBM Plex Mono',monospace;background:#eee7d0;padding:0 3px}
+  .report{margin-top:6px}
+  .report input{
+    font-family:'IBM Plex Mono',monospace;font-size:1.05rem;
+    width:90px;padding:6px;border:1.5px solid var(--ink);
+    background:#fff;
+  }
+  .report label{font-weight:600;margin-right:6px}
+  .stampbox{position:relative;text-align:center;margin:24px 0}
+  .stamp{
+    display:inline-block;
+    font-family:'Special Elite',monospace;
+    font-size:1.5rem;letter-spacing:.12em;
+    color:var(--stamp);
+    border:4px double var(--stamp);
+    padding:10px 22px;
+    transform:rotate(-4deg);
+    text-transform:uppercase;
+  }
+  .truth td:nth-child(2){font-weight:600}
+  .score{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:1.2rem;margin:14px 0;
+  }
+  .moral{font-weight:600}
+  .band-green{color:#1e7d32}
+  .band-yellow{color:#a07800}
+  .band-red{color:#c62828}
+  footer{margin-top:44px;text-align:center;font-size:.85rem}
+  footer a{color:var(--faint);font-style:italic;text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  .hidden{display:none}
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>THE ROLLOUT</h1>
+  <p class="sub">An RCT Game</p>
+  <div class="topbtns">
+    <button id="btnHow">How to play</button>
+    <button id="btnNew">New game</button>
+  </div>
+
+  <!-- ======== SCENARIO PICKER ======== -->
+  <section id="scrPick">
+    <div class="memo">
+      <h2>MEMO — OFFICE OF THE MINISTER</h2>
+      <p>The pilot of the household transfer programme falls to you: a cash grant <b>fixed by law at 3 shillings per village</b> — its size is not yours to vary, in the pilot or in the country. What you administer is exactly what cabinet would roll out.</p>
+      <p>Your laboratory is the <b>Lake Naro district</b>: six market towns, five villages each. My economists have deemed the district representative of the country; on that assumption, what you find here will travel. Note one logistical fact: you and your team can never treat more than <b>four of a town's five villages</b> — in total, across both rounds. Surveying is not so constrained: all five may be surveyed.</p>
+      <p>Next spring I take one number to cabinet: <b>by how much average village income rises if every village in the country receives the grant.</b> Your final report will state an interval for that effect. Narrow, if you can defend it.</p>
+      <p>My economists insist the transfers spill through the market towns — helping neighbours, or crowding them out, in proportion to the share of a catchment that is treated. Design your experiment accordingly.</p>
+      <p>Your budget is <b>60 shillings</b>, and it pays for everything: <b>3s</b> to treat a village (a one-off grant, paid once — its effect persists, and it cannot be recalled) and <b>1s</b> to survey a village's income (paid each round — unsurveyed villages report nothing). You have two survey rounds and my patience for neither more. Nationally, the treasury would pay the same grant once to every village; whether the effect justifies that bill is cabinet's business. Yours is the effect.</p>
+      <p>First, the timetable:</p>
+      <div class="modes">
+        <button class="mode active" id="modeFast" data-mode="fast"><b>THE QUICK PILOT</b><span>Both rounds within one season. The economy holds still while you work.</span></button>
+        <button class="mode" id="modeSlow" data-mode="slow"><b>THE LONG PILOT</b><span>A year between rounds. The economy will not wait: one region-wide shock, unknown in sign and size, moves every village's income in round 2.</span></button>
+      </div>
+      <p>Then your posting:</p>
+      <div class="cards" id="cards"></div>
+    </div>
+  </section>
+
+  <!-- ======== DEBRIEF ======== -->
+  <section id="scrDebrief" class="hidden">
+    <div class="stampbox"><span class="stamp" id="stamp"></span></div>
+    <div class="memo">
+      <h2>THE ROLLOUT</h2>
+      <p id="rollText"></p>
+      <div class="tablewrap"><table class="truth" id="tblTruth"><tbody></tbody></table></div>
+      <p class="score" id="scoreLine"></p>
+      <p class="moral" id="moral"></p>
+      <p><button id="btnReview">Review your RCT</button> <button class="primary" id="btnAgain">New game</button></p>
+    </div>
+  </section>
+
+  <!-- ======== GAME ======== -->
+  <section id="scrGame" class="hidden">
+    <div class="statusbar">
+      <span class="wave" id="stWave">WAVE 1 — PLANNING</span>
+      <span id="stMode"></span>
+      <span class="budinfo">budget <b id="stBudget">60</b>s</span>
+      <span class="budinfo">planned <b id="stPlanned">0</b>s</span>
+      <span class="budinfo">after <b id="stAfter">60</b>s</span>
+    </div>
+    <p class="instr" id="instr">Choose the villages to <b style="color:var(--gold-deep)">treat</b> and the villages to <b style="color:var(--teal-deep)">survey</b> — then run the wave.</p>
+    <div class="brushes">
+      <button class="brush treat active" id="brTreat">TREAT (3s, one-off)</button>
+      <button class="brush survey" id="brSurvey">SURVEY (1s, this wave)</button>
+    </div>
+    <div class="legend">
+      <span><i class="sw gold"></i> treated</span>
+      <span><i class="sw ring"></i> surveyed this wave</span>
+    </div>
+    <div class="maphold"><svg id="map" viewBox="0 0 700 560" role="img" aria-label="Map of six market catchments around Lake Naro"></svg></div>
+    <p class="msg" id="msg"></p>
+    <div class="actions">
+      <button class="primary" id="btnRun">Run wave 1</button>
+      <button id="btnReport" class="hidden">File the report now</button>
+    </div>
+
+    <div class="ledger">
+      <h3>SURVEY RETURNS</h3>
+      <p class="tabnote">One block per market town: its saturation s per wave (the share of its five villages treated), then each surveyed village's income. ● = treated that wave; — = not surveyed. Averages live in the pooled table below.</p>
+      <div class="tablewrap"><table id="tblMain"><thead></thead><tbody></tbody></table></div>
+      <h3>POOLED — BY SATURATION</h3>
+      <p class="tabnote">The same numbers, pooled across market towns that share a saturation s — a caveat: town-level shocks do not cancel in small samples.</p>
+      <div class="tablewrap"><table id="tblPool"><thead>
+        <tr><th>s</th><th>treated ȳ (n)</th><th>control ȳ (n)</th></tr>
+      </thead><tbody></tbody></table></div>
+    </div>
+
+    <details>
+      <summary>ENUMERATOR'S HANDBOOK</summary>
+      <p>Village income: <code>y = base + market shock + τ·treated + spillover</code>. The spillover is proportional to the catchment's saturation <code>s</code> (share of its 5 villages treated): treated villages receive <code>γ_T·s</code>, untreated neighbours <code>γ_C·s</code>. Spillovers run through a village's <b>own market town only</b> — the six catchments do not trade with one another, so an untouched catchment is a clean baseline. Base level and market shocks are unknown; villages are noisy.</p>
+      <p>Units: incomes are measured in shillings, and the grant itself is worth <b>3s of village income if simply pocketed</b>. τ is the <b>total</b> direct effect, cash included — τ above 3 means households make the money work; τ below 3 means the cash is leaking out of the village, perhaps towards the market towns.</p>
+      <p>The minister's number — the effect at national scale, where <code>s = 1</code> everywhere and every village is treated — is <code>Δ = τ + γ_T</code>.</p>
+      <p>Treating a village costs 3s, <b>paid once</b> — and its effect lasts: it raises its market's saturation in every later wave, and a market once touched is never again a clean baseline. You can treat at most <b>4 villages per market town</b> (the fifth must stay untreated), though all 5 may be surveyed. Surveying costs 1s per village <b>per wave</b>; unsurveyed villages report nothing. Market shocks are fixed across waves — a village surveyed twice can be differenced.</p>
+      <p id="hbShock" class="hidden"><b>The long pilot:</b> a year passes between rounds. One economy-wide shock — unknown in sign and size — shifts every village's round-2 income by the same amount, treated and untreated alike. Any comparison of round 2 against round 1 contains it; only round-2 surveys can reveal it.</p>
+      <p>You may stop after one wave; unused shillings are returned to the ministry, which does not say thank you.</p>
+      <p>The final report is an interval for Δ, scored as <code>100 − 2·(width + 10·miss)</code>, where <code>miss</code> is the distance by which the truth escapes your bounds (zero if it doesn't). Under this rule your best strategy is to report the range you believe holds Δ with 80% probability: wider than that wastes points, narrower gambles them.</p>
+    </details>
+  </section>
+
+  <!-- ======== REPORT ======== -->
+  <section id="scrReport" class="hidden">
+    <div class="memo report">
+      <h2>REPORT TO THE MINISTER</h2>
+      <p>State an interval for Δ, the income effect of the national rollout — an interval you would defend at <b>4-to-1 odds</b>: you believe there is an 80% chance the true Δ lies inside it. The ministry works at 80% certainty; it is a busy ministry.</p>
+      <p>Scoring: <b>100 − 2 × width</b> if the truth lies inside your interval; every shilling by which it escapes costs <b>20</b> more. Narrow and right is a career. Narrow and wrong is also a career, briefer.</p>
+      <p>
+        <label for="inLo">from</label><input id="inLo" type="text" inputmode="decimal" placeholder="0.0">
+        &nbsp;&nbsp;<label for="inHi">to</label><input id="inHi" type="text" inputmode="decimal" placeholder="0.0">
+      </p>
+      <p class="msg" id="msgR"></p>
+      <button class="primary" id="btnFile">File report</button>
+    </div>
+  </section>
+
+  <footer><a href="https://steffenhuck.github.io"><i>steffen huck</i></a></footer>
+</div>
+
+<script>
+"use strict";
+/* ================= parameters ================= */
+const M = 6, V = 5;
+const MARKETS = ["Obara","Kisu","Nandi Hill","Lugom","Chembe","Tala"];
+const COST_TREAT = 3, COST_SURVEY = 1, BUDGET0 = 60, CAP = 4;
+const SIG_NU = 4, SIG_EPS = 6, SIG_D = 5;
+
+const SCENARIOS = [
+  {key:"rains", name:"FIRST RAINS", blurb:"Farming country. The season has just turned.",
+   draw:(r)=>({tau:u(r,6,18), gC:u(r,0,8), gT:u(r,0,8)})},
+  {key:"fever", name:"MARKET FEVER", blurb:"Trading country. The towns are loud, the roads busy.",
+   draw:(r)=>({tau:u(r,4,12), gC:u(r,4,16), gT:u(r,6,20)})},
+  {key:"squeeze", name:"THE SQUEEZE", blurb:"Dry country. Work is scarce and wages are watched.",
+   draw:(r)=>({tau:u(r,8,20), gC:u(r,-14,-2), gT:u(r,-10,0)})},
+  {key:"mirage", name:"MIRAGE", blurb:"Lake country. Distances deceive here.",
+   draw:(r)=>{const g=u(r,6,16); return {tau:u(r,0,6), gC:g+u(r,-1.5,1.5), gT:g+u(r,-1.5,1.5)};}},
+];
+
+/* ================= rng & stats ================= */
+function u(rng,a,b){ return a + (b-a)*rng(); }
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function normal(rng){
+  let a = 0; while (a === 0) a = rng();
+  return Math.sqrt(-2*Math.log(a)) * Math.cos(2*Math.PI*rng());
+}
+const f1 = x => (Math.round(x*10)/10).toFixed(1);
+
+/* ================= state ================= */
+let S = null;
+
+let chosenMode = "fast";
+function newGameState(scIdx){
+  const rng = mulberry32(Math.floor(Math.random()*2**31));
+  const sc = SCENARIOS[scIdx];
+  const p = sc.draw(rng);
+  const st = {
+    rng, scIdx,
+    mode: chosenMode,
+    delta: chosenMode==="slow" ? SIG_D*normal(rng) : 0,
+    alpha: u(rng,95,105),
+    tau: p.tau, gC: p.gC, gT: p.gT,
+    nu: Array.from({length:M},()=>SIG_NU*normal(rng)),
+    wave: 1,
+    budget: BUDGET0,
+    villages: [],
+    obs: [],          // {wave,m,s,d,y}
+    phase: "plan",    // plan | report | done
+  };
+  for (let m=0;m<M;m++) for (let i=0;i<V;i++)
+    st.villages.push({m,i,treated:false,plannedTreat:false,survey:false,lastY:null});
+  return st;
+}
+const Delta = st => st.tau + st.gT;
+
+/* ================= planning helpers ================= */
+function plannedCost(){
+  let c = 0;
+  for (const v of S.villages){ if (v.plannedTreat) c += COST_TREAT; if (v.survey) c += COST_SURVEY; }
+  return c;
+}
+function satOf(m, planned){
+  let k = 0;
+  for (const v of S.villages) if (v.m===m && (v.treated || (planned && v.plannedTreat))) k++;
+  return k/V;
+}
+function treatCount(m){
+  let k=0;
+  for (const v of S.villages) if (v.m===m && (v.treated||v.plannedTreat)) k++;
+  return k;
+}
+
+/* ================= wave engine ================= */
+function runWave(){
+  const surveyed = S.villages.filter(v=>v.survey);
+  if (surveyed.length===0){ setMsg("Nothing will be learned: no village is being surveyed."); return; }
+  const cost = plannedCost();
+  if (cost > S.budget){ setMsg("The ministry does not extend credit. Reduce the plan by "+(cost-S.budget)+"s."); return; }
+  S.budget -= cost;
+  for (const v of S.villages) if (v.plannedTreat){ v.plannedTreat=false; v.treated=true; }
+  // outcomes
+  for (let m=0;m<M;m++){
+    const s = satOf(m,false);
+    const here = S.villages.filter(v=>v.m===m && v.survey);
+    for (const v of here){
+      const d = v.treated?1:0;
+      const y = S.alpha + S.nu[m] + S.tau*d + (d? S.gT*s : S.gC*s)
+              + (S.wave===2 ? S.delta : 0) + SIG_EPS*normal(S.rng);
+      S.obs.push({wave:S.wave,m,i:v.i,s,d,y});
+    }
+  }
+  for (const v of S.villages) v.survey=false;
+  if (S.wave===1){ S.wave=2; setMsg("Wave 1 returns are in. Plan wave 2 — or file the report."); }
+  else { S.phase="report"; }
+  render();
+}
+function mean(a){ return a.length? a.reduce((x,y)=>x+y,0)/a.length : null; }
+
+/* ================= scoring ================= */
+function scoreReport(lo,hi){
+  const d = Delta(S);
+  const width = hi-lo;
+  let missDist = 0;
+  if (d<lo) missDist = lo-d; else if (d>hi) missDist = d-hi;
+  const intScore = width + 10*missDist;
+  const pts = Math.min(100, Math.max(0, Math.round(100 - 2*intScore)));
+  return {d,width,missDist,hit:missDist===0,pts};
+}
+function naiveEstimate(){
+  const t=S.obs.filter(o=>o.d===1).map(o=>o.y);
+  const c=S.obs.filter(o=>o.d===0).map(o=>o.y);
+  if (!t.length || !c.length) return null;
+  return mean(t)-mean(c);
+}
+function verdict(res){
+  const narrow = res.width <= 10;
+  if (res.hit && narrow)  return "CLEAN IDENTIFICATION";
+  if (res.hit && !narrow) return "HONEST, BUT VAGUE";
+  if (!res.hit && narrow) return "PRECISELY WRONG";
+  return "LOST IN THE FIELD";
+}
+
+/* ================= rendering ================= */
+const $ = id => document.getElementById(id);
+let brush = "treat";
+
+function setMsg(t){ $("msg").textContent = t||""; }
+
+function layout(){
+  // market centres around lake
+  const cx=350, cy=270, R=185;
+  const pts=[];
+  for (let m=0;m<M;m++){
+    const a = -Math.PI/2 + m*2*Math.PI/M;
+    pts.push({x:cx+R*Math.cos(a), y:cy+R*Math.sin(a)+ (Math.sin(a)>0?10:-6), a});
+  }
+  return {cx,cy,pts};
+}
+
+function buildMap(){
+  const svg=$("map"); svg.innerHTML="";
+  const {cx,cy,pts}=layout();
+  const NS="http://www.w3.org/2000/svg";
+  const el=(t,at)=>{const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);return e;};
+  // lake
+  const lake=el("ellipse",{cx,cy,rx:95,ry:62,class:"lake"});
+  svg.appendChild(lake);
+  const ln=el("text",{x:cx,y:cy+4,class:"lakename"}); ln.textContent="LAKE NARO"; svg.appendChild(ln);
+  for (let m=0;m<M;m++){
+    const P=pts[m];
+    const g=el("g",{});
+    // market square
+    g.appendChild(el("rect",{x:P.x-6,y:P.y-6,width:12,height:12,fill:"#4a4535",stroke:"#22301f"}));
+    const lx=P.x-46*Math.cos(P.a), ly=P.y-46*Math.sin(P.a);
+    const lbl=el("text",{x:lx,y:ly,class:"mklabel"}); lbl.textContent=MARKETS[m]; g.appendChild(lbl);
+    // villages fanned outward
+    for (let i=0;i<V;i++){
+      const ang = P.a + (i-2)*0.42;
+      const vx = P.x + 52*Math.cos(ang), vy = P.y + 52*Math.sin(ang);
+      const vg = el("g",{class:"vill","data-m":m,"data-i":i,tabindex:0,role:"button",
+                         "aria-label":MARKETS[m]+" village "+(i+1)});
+      vg.appendChild(el("circle",{class:"ring",cx:vx,cy:vy,r:15}));
+      vg.appendChild(el("circle",{class:"body",cx:vx,cy:vy,r:10}));
+      vg.addEventListener("click",()=>tapVillage(m,i));
+      vg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tapVillage(m,i);}});
+      g.appendChild(vg);
+    }
+    svg.appendChild(g);
+  }
+}
+
+function tapVillage(m,i){
+  if (S.phase!=="plan") return;
+  const v=S.villages.find(v=>v.m===m&&v.i===i);
+  setMsg("");
+  if (brush==="treat"){
+    if (v.treated){ setMsg("The grant is one-off and already sent. It cannot be recalled."); return; }
+    if (!v.plannedTreat && treatCount(m)>=CAP){ setMsg("At most 4 villages per market town can be treated — in total, across both rounds."); return; }
+    v.plannedTreat=!v.plannedTreat;
+  } else {
+    v.survey=!v.survey;
+  }
+  render();
+}
+
+function render(){
+  // status
+  $("stWave").textContent = S.phase==="plan" ? ("WAVE "+S.wave+" — PLANNING") : "FIELDWORK COMPLETE";
+  $("stBudget").textContent=S.budget;
+  const pc=plannedCost();
+  $("stPlanned").textContent=pc;
+  $("stAfter").textContent=S.budget-pc;
+  $("btnRun").textContent="Run wave "+S.wave;
+  $("btnRun").classList.toggle("hidden", S.phase!=="plan");
+  $("instr").classList.toggle("hidden", S.phase!=="plan");
+  document.querySelectorAll(".budinfo").forEach(e=>e.classList.toggle("hidden", S.phase!=="plan"));
+  $("btnReport").classList.toggle("hidden", !(S.phase==="plan" && S.wave===2));
+  if (S.phase==="report"){ showScreen("scrReport"); }
+  // map states
+  document.querySelectorAll(".vill").forEach(vg=>{
+    const m=+vg.dataset.m, i=+vg.dataset.i;
+    const v=S.villages.find(v=>v.m===m&&v.i===i);
+    vg.classList.toggle("treated", v.treated);
+    vg.classList.toggle("plannedTreat", v.plannedTreat && !v.treated);
+    vg.classList.toggle("surveyed", v.survey);
+  });
+  renderLedger();
+}
+
+function renderLedger(){
+  const waves=[...new Set(S.obs.map(o=>o.wave))].sort();
+  const th=$("tblMain").querySelector("thead");
+  const tb=$("tblMain").querySelector("tbody");
+  th.innerHTML=""; tb.innerHTML="";
+  $("tblPool").querySelector("tbody").innerHTML="";
+  if (!waves.length) return;
+  th.innerHTML="<tr><th>village</th>"+waves.map(w=>"<th>wave "+w+"</th>").join("")+"</tr>";
+  for (let m=0;m<M;m++){
+    const mObs=S.obs.filter(o=>o.m===m);
+    if (!mObs.length) continue;
+    // market header row
+    const hd=document.createElement("tr");
+    hd.className="mkrow";
+    let cells="<td>"+MARKETS[m].toUpperCase()+"</td>";
+    for (const w of waves){
+      const ws=mObs.filter(o=>o.wave===w);
+      if (!ws.length){ cells+="<td>—</td>"; continue; }
+      cells+="<td>s "+ws[0].s.toFixed(1)+"</td>";
+    }
+    hd.innerHTML=cells;
+    tb.appendChild(hd);
+    // village rows
+    for (let i=0;i<V;i++){
+      const per=waves.map(w=>mObs.find(o=>o.wave===w&&o.i===i));
+      if (per.every(o=>!o)) continue;
+      const tr=document.createElement("tr");
+      tr.innerHTML="<td>village "+(i+1)+"</td>"+
+        per.map(o=>o? "<td>"+(o.d? "<span class='tdot'>●</span> ":"")+f1(o.y)+"</td>" : "<td>—</td>").join("");
+      tb.appendChild(tr);
+    }
+  }
+  // pooled by saturation
+  const pool={};
+  for (const o of S.obs){
+    const k=o.s.toFixed(1);
+    pool[k]=pool[k]||{t:[],c:[]};
+    (o.d? pool[k].t : pool[k].c).push(o.y);
+  }
+  const pb=$("tblPool").querySelector("tbody"); pb.innerHTML="";
+  Object.keys(pool).sort((a,b)=>a-b).forEach(k=>{
+    const g=pool[k];
+    const tr=document.createElement("tr");
+    tr.innerHTML="<td>"+k+"</td>"+
+      "<td>"+(g.t.length? f1(mean(g.t))+" ("+g.t.length+")":"—")+"</td>"+
+      "<td>"+(g.c.length? f1(mean(g.c))+" ("+g.c.length+")":"—")+"</td>";
+    pb.appendChild(tr);
+  });
+}
+
+/* ================= debrief ================= */
+function fileReport(){
+  const lo=parseFloat($("inLo").value.replace(",",".")), hi=parseFloat($("inHi").value.replace(",","."));
+  if (isNaN(lo)||isNaN(hi)){ $("msgR").textContent="Type both bounds as numbers, like 12.5 — dot or comma both work."; return; }
+  if (hi<lo){ $("msgR").textContent="The upper bound sits below the lower. The minister notices such things."; return; }
+  const res=scoreReport(lo,hi);
+  S.phase="done";
+  $("stamp").textContent=verdict(res);
+  $("rollText").innerHTML="The programme goes national. Every village treated, every catchment saturated. "+
+    "Average village income moves by <b>Δ = "+f1(res.d)+"</b>. You reported <b>["+f1(lo)+", "+f1(hi)+"]</b>.";
+  const nv=naiveEstimate();
+  const rows=[
+    ["direct effect τ", f1(S.tau)],
+    ["spillover on treated γ_T", f1(S.gT)],
+    ["spillover on untreated γ_C", f1(S.gC)],
+    ["at scale: Δ = τ + γ_T", f1(res.d)],
+    ["naive treated−control in your data", nv===null?"—":f1(nv)],
+  ];
+  if (S.mode==="slow") rows.splice(4,0,["round-2 shock (economy-wide)", f1(S.delta)]);
+  const tb=$("tblTruth").querySelector("tbody"); tb.innerHTML="";
+  for (const r of rows){
+    const tr=document.createElement("tr");
+    tr.innerHTML="<td>"+r[0]+"</td><td>"+r[1]+"</td>";
+    tb.appendChild(tr);
+  }
+  const band = res.pts>=80? "green" : res.pts>=50? "yellow" : "red";
+  const CAREER = {
+    green:"You are an RCT master and will be recommended for other projects.",
+    yellow:"You did an okay job, but it will not propel you to RCT master.",
+    red:"You did a poor job and might find it hard to be employed again.",
+  };
+  for (const el of [$("scoreLine"),$("moral")]){
+    el.classList.remove("band-green","band-yellow","band-red");
+    el.classList.add("band-"+band);
+  }
+  $("scoreLine").textContent="Score: "+res.pts+" / 100  (interval width "+f1(res.width)+
+    (res.hit? ", truth held" : ", missed by "+f1(res.missDist))+")";
+  $("moral").textContent=CAREER[band];
+  showScreen("scrDebrief");
+  window.scrollTo(0,0);
+}
+
+/* ================= screens & wiring ================= */
+function showScreen(id){
+  ["scrPick","scrGame","scrReport","scrDebrief"].forEach(s=>$(s).classList.add("hidden"));
+  $(id).classList.remove("hidden");
+  if (id==="scrReport") $("scrGame").classList.remove("hidden"); // consult the data while reporting
+}
+function startGame(i){
+  S=newGameState(i);
+  $("stMode").textContent=(S.mode==="slow"?"long pilot":"quick pilot")+" · "+SCENARIOS[i].name.toLowerCase();
+  $("hbShock").classList.toggle("hidden", S.mode!=="slow");
+  buildMap();
+  setMsg("");
+  $("inLo").value=""; $("inHi").value=""; $("msgR").textContent="";
+  showScreen("scrGame");
+  render();
+}
+function init(){
+  const cards=$("cards");
+  SCENARIOS.forEach((sc,i)=>{
+    const b=document.createElement("button");
+    b.className="card";
+    b.innerHTML="<b>"+sc.name+"</b><span>"+sc.blurb+"</span>";
+    b.addEventListener("click",()=>startGame(i));
+    cards.appendChild(b);
+  });
+  for (const id of ["modeFast","modeSlow"]){
+    $(id).addEventListener("click",()=>{
+      chosenMode = $(id).dataset.mode;
+      $("modeFast").classList.toggle("active", chosenMode==="fast");
+      $("modeSlow").classList.toggle("active", chosenMode==="slow");
+    });
+  }
+  $("brTreat").addEventListener("click",()=>{brush="treat";$("brTreat").classList.add("active");$("brSurvey").classList.remove("active");});
+  $("brSurvey").addEventListener("click",()=>{brush="survey";$("brSurvey").classList.add("active");$("brTreat").classList.remove("active");});
+  $("btnRun").addEventListener("click",runWave);
+  $("btnReport").addEventListener("click",()=>{S.phase="report";render();});
+  $("btnFile").addEventListener("click",fileReport);
+  ["inLo","inHi"].forEach(id=>$(id).addEventListener("blur",()=>{
+    const v=parseFloat($(id).value.replace(",","."));
+    $(id).value = isNaN(v)? "" : v.toFixed(1);
+  }));
+  $("btnNew").addEventListener("click",()=>{S=null;showScreen("scrPick");});
+  $("btnAgain").addEventListener("click",()=>{S=null;showScreen("scrPick");});
+  $("btnReview").addEventListener("click",()=>$("scrGame").classList.toggle("hidden"));
+  $("btnHow").addEventListener("click",()=>{
+    alert("THE ROLLOUT — how to play\n\n"+
+    "1. Pick a timetable and a posting. Hidden parameters are drawn: a direct effect τ and market spillovers γ_T, γ_C that scale with catchment saturation. In the LONG PILOT, an economy-wide shock of unknown sign and size additionally moves every round-2 income alike.\n\n"+
+    "2. Plan wave 1: the gold brush treats villages (3s each, permanent, max 4 per catchment); the teal brush surveys them (1s each, per wave). Run the wave to see incomes of surveyed villages.\n\n"+
+    "3. Plan wave 2 with what you learned — treatments persist and keep raising saturation — or file early and pocket the budget.\n\n"+
+    "4. Report an interval for Δ = τ + γ_T, the income effect of treating EVERY village. Score: 100 − 2×width if the truth lies inside; every unit it escapes by costs 20 more. Best strategy: report the range you believe holds Δ with 80% probability.\n\n"+
+    "Hint: the minister's number lives at s = 1, and you can never push a catchment past s = 0.8.");
+  });
+  showScreen("scrPick");
+}
+init();
+</script>
+</body>
+</html>
